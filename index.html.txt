@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Speed Run</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --panel-bg: #1c1c1e;
+            --text-main: #ffffff;
+            --text-muted: #8e8e93;
+            --accent: #32d74b;
+            --danger: #ff453a;
+            --warning: #ffd60a;
+        }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 16px;
+            padding-bottom: 40px;
+        }
+
+        /* Sticky Danger Zone for Mobile */
+        #danger-zone {
+            display: none;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--danger);
+            color: white;
+            padding: 16px;
+            text-align: center;
+            font-weight: 700;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(255, 69, 58, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-top: 10px;
+        }
+        
+        h1 { font-size: 28px; margin: 0 0 8px 0; font-weight: 800; letter-spacing: -0.5px; }
+        .subtitle { color: var(--text-muted); font-size: 15px; margin: 0; font-weight: 500; }
+
+        .panel {
+            background: var(--panel-bg);
+            padding: 20px 16px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+
+        h2 { font-size: 20px; margin: 0 0 16px 0; font-weight: 700; }
+
+        /* Mobile-Optimized Task List */
+        .task-list { list-style: none; padding: 0; margin: 0; }
+        
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+        }
+        .task-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+        /* Large Custom Checkbox for Touch */
+        .custom-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 28px;
+            height: 28px;
+            border: 2px solid var(--text-muted);
+            border-radius: 8px;
+            margin-right: 16px;
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s all ease-in-out;
+            flex-shrink: 0;
+        }
+
+        .custom-checkbox:checked {
+            background-color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .custom-checkbox:checked::after {
+            content: '✓';
+            color: black;
+            font-size: 18px;
+            font-weight: 900;
+        }
+
+        .task-label {
+            font-size: 16px;
+            line-height: 1.4;
+            font-weight: 500;
+            flex-grow: 1;
+            transition: color 0.2s;
+        }
+
+        .task-item input:checked + .task-label {
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        /* Score Display */
+        .score-container { text-align: center; }
+        .score-display {
+            font-size: 48px;
+            font-weight: 800;
+            color: var(--accent);
+            margin: 10px 0;
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .status-msg {
+            font-size: 16px;
+            font-weight: 700;
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 10px;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.98); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="danger-zone">
+        🚨 4 PM - 6 PM DANGER ZONE<br>
+        DO NOT LIE DOWN. GET WATER. GO GYM.
+    </div>
+
+    <div class="header">
+        <h1>45-Day Protocol</h1>
+        <p class="subtitle">Action &gt; Claims</p>
+    </div>
+
+    <div class="panel">
+        <div class="score-container">
+            <h2 style="margin-bottom: 4px;">Reliability Score</h2>
+            <div class="score-display" id="score">0/6</div>
+            <div class="status-msg" id="status">Lock in. Complete your tasks.</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Daily Targets</h2>
+        <ul class="task-list" id="tasks">
+            </ul>
+    </div>
+
+    <script>
+        const tasksData = [
+            { id: 'physics', label: 'Applied Physics (90 min Deep Work)' },
+            { id: 'python', label: 'Python & DSA (2 hr Sprint)' },
+            { id: 'maths', label: 'Maths / Graphics (Gap Review)' },
+            { id: 'gym', label: 'Gym / Workout (No excuses)' },
+            { id: 'nonap', label: 'Beat the 4 PM Nap (Stayed up)' },
+            { id: 'noscroll', label: 'Grayscale On (No scrolling)' }
+        ];
+
+        const taskListElement = document.getElementById('tasks');
+        const scoreElement = document.getElementById('score');
+        const statusElement = document.getElementById('status');
+        const dangerZoneElement = document.getElementById('danger-zone');
+
+        const todayStr = new Date().toDateString();
+        const lastSavedDate = localStorage.getItem('lastDate');
+        
+        if (lastSavedDate !== todayStr) {
+            tasksData.forEach(task => localStorage.setItem(task.id, 'false'));
+            localStorage.setItem('lastDate', todayStr);
+        }
+
+        tasksData.forEach(task => {
+            const isChecked = localStorage.getItem(task.id) === 'true';
+            
+            const li = document.createElement('li');
+            li.className = 'task-item';
+            
+            // Allow tapping anywhere on the row to toggle the checkbox
+            li.onclick = function(e) {
+                if(e.target.tagName !== 'INPUT') {
+                    const cb = document.getElementById(task.id);
+                    cb.checked = !cb.checked;
+                    updateScore();
+                }
+            };
+
+            li.innerHTML = `
+                <input type="checkbox" class="custom-checkbox" id="${task.id}" ${isChecked ? 'checked' : ''} onchange="updateScore()">
+                <span class="task-label">${task.label}</span>
+            `;
+            taskListElement.appendChild(li);
+        });
+
+        window.updateScore = function() {
+            let score = 0;
+            tasksData.forEach(task => {
+                const checkbox = document.getElementById(task.id);
+                localStorage.setItem(task.id, checkbox.checked);
+                if (checkbox.checked) score++;
+            });
+
+            scoreElement.innerText = `${score}/6`;
+
+            if (score === 6) {
+                statusElement.innerText = "Level: YODDHA ⚔️. Day won.";
+                statusElement.style.backgroundColor = "var(--accent)";
+                statusElement.style.color = "#000";
+            } else if (score >= 4) {
+                statusElement.innerText = "Level: Average. Push harder.";
+                statusElement.style.backgroundColor = "var(--warning)";
+                statusElement.style.color = "#000";
+            } else {
+                statusElement.innerText = "Level: Unreliable. Fix this.";
+                statusElement.style.backgroundColor = "rgba(255, 69, 58, 0.2)";
+                statusElement.style.color = "var(--danger)";
+            }
+        }
+
+        function checkDangerZone() {
+            const currentHour = new Date().getHours();
+            if (currentHour >= 16 && currentHour < 18) {
+                dangerZoneElement.style.display = 'block';
+            } else {
+                dangerZoneElement.style.display = 'none';
+            }
+        }
+
+        updateScore();
+        checkDangerZone();
+        setInterval(checkDangerZone, 60000);
+    </script>
+</body>
+</html>
